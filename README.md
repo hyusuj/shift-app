@@ -64,6 +64,61 @@ Docker Desktopを起動してから、このクローン内の `起動.cmd` を�
 **HTTPではパスワード、セッション情報、入力文章が暗号化されません。** 信頼できるLAN内だけで使い、他サービスのパスワードを使い回さないでください。ルーターでポート転送してインターネットへ公開しないでください。
 
 Windowsファイアウォールに通信許可を求められた場合は、プライベートネットワーク内でのみ許可してください。停止するときはクローン内の `停止.cmd` を実行します。
+
+## 別のPCでアプリを個別に起動する
+
+別のPCでも、リポジトリをクローンしてDocker Desktopから起動できます。Dockerにプロジェクトを事前に登録する必要はありません。以下はWindowsのコマンドプロンプト（CMD）での手順です。
+
+### 1. 必要なソフトを用意する
+
+別PCにGitとDocker Desktopをインストールします。Docker Desktopを起動してから、CMDで次を実行し、コマンドが使えることを確認します。
+
+```cmd
+git --version
+docker compose version
+```
+
+### 2. GitHubからクローンする
+
+CMDで次を順番に実行します。デスクトップに `shift-app` フォルダーが作成されます。
+
+```cmd
+cd /d "%USERPROFILE%\Desktop"
+git clone https://github.com/shift-graduation/shift-app.git
+cd shift-app
+```
+
+すでにクローン済みの場合は、クローンを重ねず、その `shift-app` フォルダーを開いて最新状態にします。
+
+```cmd
+cd /d "%USERPROFILE%\Desktop\shift-app"
+git pull origin main
+```
+
+### 3. そのPC・Windowsアカウント専用の `.env` を作る
+
+同じCMDで、クローンした `shift-app` フォルダーにいることを確認してから実行します。
+
+```cmd
+mkdir "%USERPROFILE%\.shift-app"
+copy .env.example "%USERPROFILE%\.shift-app\.env"
+notepad "%USERPROFILE%\.shift-app\.env"
+```
+
+メモ帳で次の設定を入力して保存してください。
+
+- `GEMINI_API_KEY`：このPCで文章変換に使うGemini APIキー
+- `FLASK_SECRET_KEY`：このPC用に決めた秘密の文字列
+- `MYSQL_ROOT_PASSWORD` と `MYSQL_PASSWORD`：このPC用に決めたMySQLパスワード（両者は別の値にします）
+
+`.env` はWindowsアカウントごとに別々に作成し、GitHubや共有フォルダーに置かないでください。`.env.example` のサンプル文字列のままではなく、各自の値に変更します。
+
+### 4. 起動・停止する
+
+Docker Desktopが起動している状態で、クローンしたフォルダー内の `起動.cmd` を実行します。ブラウザーが開かない場合は、`http://localhost:5000/` にアクセスしてください。終了するときは `停止.cmd` を実行します。
+
+この方法では、アカウント、変換履歴、MySQLデータ、Gemini APIキーはPCごとに別になります。別PCのアプリからも同じデータやAPIキーを使いたい場合は、1台のPCでアプリを起動し、ほかのPCから同じ信頼できるLAN内の `http://起動PCのIPv4アドレス:5000/` にアクセスしてください。その場合、利用中は起動PCとDockerを動かしておきます。
+
 ## ブランチを分けて作業する
 
 `main` はみんなで共有する基準のブランチです。直接編集せず、各自の作業ブランチで変更します。
