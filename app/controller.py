@@ -1,0 +1,230 @@
+"""Flask request handlers collected into one application controller."""
+
+import re
+
+import pymysql
+from flask import flash, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash
+
+if __package__:
+    from .config import (
+        AUDIENCES,
+        HISTORY_PAGE_SIZE,
+        HISTORY_SCREEN_SIZE,
+        MAX_INSTRUCTION_LENGTH,
+        MAX_TEXT_LENGTH,
+        TONES,
+    )
+    from .services import UploadValidationError
+else:
+    from config import (
+        AUDIENCES,
+        HISTORY_PAGE_SIZE,
+        HISTORY_SCREEN_SIZE,
+        MAX_INSTRUCTION_LENGTH,
+        MAX_TEXT_LENGTH,
+        TONES,
+    )
+    from services import UploadValidationError
+
+
+class ShiftController:
+    """Connects HTTP requests to account, history, upload, and conversion services."""
+
+    def __init__(self, app, database, accounts, history, converter, uploads):
+        self.app = app
+        self.database = database
+        self.accounts = accounts
+        self.history = history
+        self.converter = converter
+        self.uploads = uploads
+
+    def register_routes(self):
+        self.app.before_request(self.require_login)
+        self.app.teardown_appcontext(self.database.close_request_connection)
+        self.app.errorhandler(413)(self.upload_too_large)
+        self.app.add_url_rule("/login", "login", self.login, methods=["GET", "POST"])
+        self.app.add_url_rule("/register", "register", self.register, methods=["GET", "POST"])
+        self.app.add_url_rule("/logout", "logout", self.logout, methods=["POST"])
+        self.app.add_url_rule("/", "index", self.index, methods=["GET"])
+        self.app.add_url_rule("/history", "history_page", self.history_page, methods=["GET"])
+        self.app.add_url_rule("/history/delete", "delete_history", self.delete_history, methods=["POST"])
+        self.app.add_url_rule("/convert", "convert", self.convert, methods=["POST"])
+
+    @staticmethod
+    def require_login():
+        if request.endpoint in {"login", "register", "static"}:
+            return None
+        if session.get("user_id") is None:
+            return redirect(url_for("login"))
+        return None
+
+    @staticmethod
+    def upload_too_large(_error):
+        flash("アップロードできるファイルは10MBまでです。", "error")
+        return redirect(url_for("index"))
+
+    def login(self):
+        if session.get("user_id") is not None:
+            return redirect(url_for("index"))
+        if request.method == "POST":
+            username = request.form.get("username", "").strip()
+            password = request.form.get("password", "")
+            try:
+                account = self.accounts.find_by_username(username)
+            except pymysql.MySQLError:
+                self.app.logger.exception("Could not load account for login")
+                flash("データベースに接続できません。Dockerの起動状態を確認してください。", "error")
+                return render_template("auth.html", page="login")
+
+            if account and account["password_hash"] and check_password_hash(account["password_hash"], password):
+                session.clear()
+                session["user_id"] = account["id"]
+                session["username"] = account["username"]
+                return redirect(url_for("index"))
+            flash("ユーザー名またはパスワードが違います。", "error")
+        return render_template("auth.html", page="login")
+
+    def register(self):
+        if session.get("user_id") is not None:
+            return redirect(url_for("index"))
+        if request.method == "POST":
+            username = request.form.get("username", "").strip()
+            password = request.form.get("password", "")
+            if not re.fullmatch(r"[A-Za-z0-9_.-]{3,32}", username):
+                flash("ユーザー名は半角英数字と . _ - を使い、3～32文字で入力してください。", "error")
+            elif len(password) < 8:
+                flash("パスワードは8文字以上にしてください。", "error")
+            else:
+                try:
+                    user_id = self.accounts.create(username, password)
+                    session.clear()
+                    session["user_id"] = user_id
+                    session["username"] = username
+                    return redirect(url_for("index"))
+                except pymysql.IntegrityError:
+                    self.database.rollback_request_connection()
+                    flash("そのユーザー名はすでに使われています。", "error")
+                except pymysql.MySQLError:
+                    self.database.rollback_request_connection()
+                    self.app.logger.exception("Could not create account")
+                    flash("アカウントを作成できませんでした。データベースを確認してください。", "error")
+        return render_template("auth.html", page="register")
+
+    @staticmethod
+    def logout():
+        session.clear()
+        return redirect(url_for("login"))
+
+    def index(self):
+        history = []
+        try:
+            history = self.history.list_for_user(session["user_id"], limit=HISTORY_PAGE_SIZE)
+        except pymysql.MySQLError:
+            self.app.logger.exception("Could not load conversion history")
+            flash("履歴データベースに接続できません。.env と Docker の起動状態を確認してください。", "error")
+        return render_template(
+            "index.html",
+            tones=TONES,
+            audiences=AUDIENCES,
+            history=history,
+            result=None,
+            original_text="",
+            selected_tone="unspecified",
+            selected_audience="unspecified",
+            custom_instruction="",
+        )
+
+    def history_page(self):
+        history = []
+        try:
+            history = self.history.list_for_user(session["user_id"], limit=HISTORY_SCREEN_SIZE)
+        except pymysql.MySQLError:
+            self.app.logger.exception("Could not load conversion history page")
+            flash("履歴データベースに接続できません。.env と Docker の起動状態を確認してください。", "error")
+        return render_template("history.html", tones=TONES, history=history)
+
+    def delete_history(self):
+        raw_ids = request.form.getlist("history_ids")
+        history_ids = sorted({int(value) for value in raw_ids if value.isdecimal()})
+        if not history_ids:
+            flash("削除する履歴を選択してください。", "error")
+            return redirect(url_for("history_page"))
+
+        try:
+            deleted_count = self.history.delete_for_user(session["user_id"], history_ids)
+            flash(f"{deleted_count}件の履歴を削除しました。", "success")
+        except pymysql.MySQLError:
+            self.app.logger.exception("Could not delete conversion history")
+            self.database.rollback_request_connection()
+            flash("履歴を削除できませんでした。データベースの状態を確認してください。", "error")
+        return redirect(url_for("history_page"))
+
+    def convert(self):
+        original_text = request.form.get("original_text", "").strip()
+        try:
+            upload = self.uploads.process(request.files.get("source_file"))
+        except UploadValidationError as error:
+            flash(str(error), "error")
+            return redirect(url_for("index"))
+
+        selected_tone = request.form.get("tone", "unspecified")
+        selected_audience = request.form.get("audience", "unspecified")
+        custom_instruction = request.form.get("custom_instruction", "").strip()
+
+        if not original_text and upload is None:
+            flash("文章を入力するか、変換するファイルを選んでください。", "error")
+            return redirect(url_for("index"))
+        if len(original_text) > MAX_TEXT_LENGTH:
+            flash(f"文章は{MAX_TEXT_LENGTH}文字以内で入力してください。", "error")
+            return redirect(url_for("index"))
+        if selected_tone not in TONES:
+            flash("変換トーンを選び直してください。", "error")
+            return redirect(url_for("index"))
+        if selected_audience not in AUDIENCES:
+            flash("相手・目的を選び直してください。", "error")
+            return redirect(url_for("index"))
+        if len(custom_instruction) > MAX_INSTRUCTION_LENGTH:
+            flash(f"追加指定は{MAX_INSTRUCTION_LENGTH}文字以内で入力してください。", "error")
+            return redirect(url_for("index"))
+
+        try:
+            converted_text = self.converter.convert(
+                original_text,
+                selected_tone,
+                selected_audience,
+                upload=upload,
+                custom_instruction=custom_instruction,
+            )
+            if not converted_text:
+                raise ValueError("Gemini returned an empty response")
+
+            history_original = original_text
+            if upload is not None:
+                history_original = f"{original_text}\n[添付ファイル: {upload.filename}]".strip()
+            self.history.save(
+                session["user_id"],
+                history_original,
+                selected_tone,
+                converted_text,
+            )
+            history = self.history.list_for_user(session["user_id"], limit=HISTORY_PAGE_SIZE)
+            return render_template(
+                "index.html",
+                tones=TONES,
+                audiences=AUDIENCES,
+                history=history,
+                result=converted_text,
+                original_text=original_text,
+                selected_tone=selected_tone,
+                selected_audience=selected_audience,
+                custom_instruction=custom_instruction,
+            )
+        except pymysql.MySQLError:
+            self.app.logger.exception("Could not save conversion history")
+            self.database.rollback_request_connection()
+            flash("変換結果を履歴に保存できませんでした。データベースを確認してください。", "error")
+        except Exception:
+            self.app.logger.exception("Text conversion failed")
+            flash("変換に失敗しました。GEMINI_API_KEY、モデル名、利用枠、通信状態を確認してください。", "error")
+        return redirect(url_for("index"))

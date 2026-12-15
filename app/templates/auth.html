@@ -263,8 +263,6 @@
     <div class="container">
       <section class="auth-card">
         <h1>{% if page == 'register' %}アカウント作成{% else %}ログイン{% endif %}</h1>
-        <p class="lead">{% if page == 'register' %}ユーザー名とパスワードを設定してください。{% else %}登録済みのSHIFTアカウントでログインします。{% endif %}</p>
-
         {% with messages = get_flashed_messages(with_categories=true) %}
           {% for category, message in messages %}
             <div class="notice" role="alert">{{ message }}</div>
@@ -282,7 +280,7 @@
             <label for="password">パスワード</label>
             <input id="password" name="password" type="password" minlength="8" autocomplete="{% if page == 'register' %}new-password{% else %}current-password{% endif %}" required>
             {% if page == 'register' %}
-              <p class="hint">8文字以上にしてください。他サービスのパスワードを使い回さないでください。</p>
+              <p class="hint">8文字以上にしてください。</p>
             {% endif %}
           </div>
           <button class="submit-btn" type="submit">{% if page == 'register' %}アカウントを作成{% else %}ログイン{% endif %}</button>
