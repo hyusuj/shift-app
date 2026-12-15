@@ -4,246 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if page == 'register' %}アカウント作成{% else %}ログイン{% endif %} | SHIFT</title>
-  <style>
-    :root {
-      color-scheme: light;
-      --bg: #ffffff;
-      --surface: #ffffff;
-      --surface-subtle: #f1f1ef;
-      --ink: #1c211e;
-      --ink-soft: #5c6660;
-      --line: #dcd9ce;
-      --line-strong: #c2beb0;
-      --accent: #184e4a;
-      --accent-hover: #113a37;
-      --danger-bg: #fdf1ef;
-      --danger-line: #e9b9b2;
-      --danger: #8f2d22;
-      --radius-lg: 14px;
-      --radius-md: 10px;
-      --radius-sm: 7px;
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
-      font-size: 16px;
-      line-height: 1.7;
-      -webkit-font-smoothing: antialiased;
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .word-orbit {
-      position: fixed;
-      z-index: 0;
-      top: 52%;
-      left: 80%;
-      width: clamp(340px, 50vw, 660px);
-      aspect-ratio: 1;
-      transform: translate(-50%, -50%);
-      perspective: 1000px;
-      pointer-events: none;
-      user-select: none;
-      opacity: 0.8;
-      mix-blend-mode: multiply;
-    }
-
-    .word-orbit__body {
-      position: absolute;
-      inset: 0;
-      transform-style: preserve-3d;
-      animation: word-orbit-turn 34s linear infinite;
-      animation-play-state: paused;
-    }
-
-    .word-orbit__track {
-      position: absolute;
-      inset: 5%;
-      border: 1px solid rgba(36, 40, 45, 0.2);
-      border-radius: 50%;
-      box-shadow: 0 0 28px rgba(36, 40, 45, 0.035), inset 0 0 24px rgba(36, 40, 45, 0.025);
-    }
-
-    .word-orbit__track--cross {
-      inset: 10%;
-      border-style: dashed;
-      border-color: rgba(65, 70, 76, 0.18);
-      transform: rotateY(62deg) rotateX(12deg);
-    }
-
-    .word-orbit__track--inner {
-      inset: 25%;
-      border-color: rgba(36, 40, 45, 0.13);
-      transform: rotateY(-48deg);
-    }
-
-    @keyframes word-orbit-turn {
-      from { transform: rotateX(66deg) rotateY(-18deg) rotateZ(0deg); }
-      to { transform: rotateX(66deg) rotateY(342deg) rotateZ(360deg); }
-    }
-
-    .site-header {
-      position: relative;
-      z-index: 10;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--line);
-    }
-
-    .container {
-      width: min(100% - 32px, 440px);
-      margin-inline: auto;
-    }
-
-    .topbar.container {
-      width: min(100% - 48px, 1200px);
-    }
-
-    .topbar {
-      min-height: 64px;
-      display: flex;
-      align-items: center;
-    }
-
-    .brand {
-      font-size: 1.15rem;
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      color: var(--accent);
-      text-decoration: none;
-    }
-
-    main {
-      position: relative;
-      z-index: 1;
-      flex: 1;
-      display: flex;
-      align-items: center;
-      padding-block: 36px 56px;
-    }
-
-    .auth-card {
-      width: 100%;
-      background: transparent;
-      border: 0;
-      border-radius: 0;
-      padding: 0;
-      box-shadow: none;
-    }
-
-    h1 {
-      margin: 0 0 6px;
-      font-size: 1.6rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .lead {
-      margin: 0 0 22px;
-      font-size: 0.9rem;
-      color: var(--ink-soft);
-    }
-
-    .notice {
-      margin-bottom: 18px;
-      padding: 11px 14px;
-      border: 1px solid var(--danger-line);
-      border-radius: 2px;
-      background: var(--danger-bg);
-      color: var(--danger);
-      font-size: 0.88rem;
-    }
-
-    .field {
-      margin-bottom: 18px;
-    }
-
-    label {
-      display: block;
-      font-size: 0.88rem;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-
-    input {
-      width: 100%;
-      border: 1px solid var(--line-strong);
-      border-radius: 2px;
-      padding: 11px 13px;
-      color: var(--ink);
-      background: var(--surface);
-      font: inherit;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    input:focus {
-      outline: none;
-      border-color: #202428;
-      box-shadow: 0 0 0 3px rgba(32, 36, 40, 0.09);
-    }
-
-    .hint {
-      margin: 6px 0 0;
-      color: var(--ink-soft);
-      font-size: 0.78rem;
-      line-height: 1.5;
-    }
-
-    .submit-btn {
-      width: 100%;
-      margin-top: 6px;
-      border: 1px solid #202428;
-      border-radius: 2px;
-      padding: 12px 18px;
-      background: #202428;
-      color: #ffffff;
-      font: inherit;
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
-    }
-
-    .submit-btn:hover {
-      background: #ffffff;
-      color: #202428;
-    }
-
-    .switch-link {
-      margin: 20px 0 0;
-      padding-top: 16px;
-      border-top: 1px solid var(--line);
-      font-size: 0.86rem;
-      color: var(--ink-soft);
-      text-align: center;
-    }
-
-    .switch-link a {
-      color: var(--accent);
-      font-weight: 700;
-      text-decoration: none;
-    }
-
-    .switch-link a:hover {
-      text-decoration: underline;
-    }
-
-    @media (max-width: 600px) {
-      .word-orbit {
-        left: 90%;
-        width: min(94vw, 440px);
-        opacity: 0.55;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
 </head>
 <body>
   <div class="word-orbit" aria-hidden="true">
@@ -269,16 +30,16 @@
           {% endfor %}
         {% endwith %}
 
-        <form action="{{ url_for(page) }}" method="post">
+        <form action="{{ url_for(page) }}" method="post" data-clear-login-fields="{{ 'true' if page == 'login' and clear_login_fields|default(false) else 'false' }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="field">
             <label for="username">ユーザー名</label>
-            <input id="username" name="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_.-]+" autocomplete="username" required>
+            <input id="username" name="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_.-]+" autocomplete="{{ 'off' if page == 'login' and clear_login_fields|default(false) else 'username' }}" required>
             <p class="hint">半角英数字と . _ - を使えます（3〜32文字）。</p>
           </div>
           <div class="field">
             <label for="password">パスワード</label>
-            <input id="password" name="password" type="password" minlength="8" autocomplete="{% if page == 'register' %}new-password{% else %}current-password{% endif %}" required>
+            <input id="password" name="password" type="password" minlength="8" autocomplete="{{ 'new-password' if page == 'register' else ('off' if clear_login_fields|default(false) else 'current-password') }}" required>
             {% if page == 'register' %}
               <p class="hint">8文字以上にしてください。</p>
             {% endif %}
@@ -295,6 +56,18 @@
     </div>
   </main>
   <script>
+    const loginFormToClear = document.querySelector('form[data-clear-login-fields="true"]');
+    if (loginFormToClear) {
+      const clearLoginFields = () => {
+        loginFormToClear.setAttribute('autocomplete', 'off');
+        loginFormToClear.querySelector('#username').value = '';
+        loginFormToClear.querySelector('#password').value = '';
+      };
+      clearLoginFields();
+      window.addEventListener('pageshow', clearLoginFields);
+      window.setTimeout(clearLoginFields, 150);
+    }
+
     const orbitBody = document.querySelector('.word-orbit__body');
     if (orbitBody) {
       const orbitStorageKey = 'shift-orbit-started-at';

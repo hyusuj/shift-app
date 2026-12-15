@@ -75,7 +75,7 @@ class ShiftController:
             except pymysql.MySQLError:
                 self.app.logger.exception("Could not load account for login")
                 flash("データベースに接続できません。Dockerの起動状態を確認してください。", "error")
-                return render_template("auth.html", page="login")
+                return render_template("auth.html", page="login", clear_login_fields=False)
 
             if account and account["password_hash"] and check_password_hash(account["password_hash"], password):
                 session.clear()
@@ -83,7 +83,11 @@ class ShiftController:
                 session["username"] = account["username"]
                 return redirect(url_for("index"))
             flash("ユーザー名またはパスワードが違います。", "error")
-        return render_template("auth.html", page="login")
+        return render_template(
+            "auth.html",
+            page="login",
+            clear_login_fields=request.args.get("clear") == "1",
+        )
 
     def register(self):
         if session.get("user_id") is not None:
@@ -111,10 +115,9 @@ class ShiftController:
                     flash("アカウントを作成できませんでした。データベースを確認してください。", "error")
         return render_template("auth.html", page="register")
 
-    @staticmethod
-    def logout():
+    def logout(self):
         session.clear()
-        return redirect(url_for("login"))
+        return redirect(url_for("login", clear="1"))
 
     def index(self):
         history = []
