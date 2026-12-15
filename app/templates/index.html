@@ -313,7 +313,8 @@
     }
 
     textarea,
-    select {
+    select,
+    input[type="text"] {
       width: 100%;
       border: 1px solid var(--line-strong);
       border-radius: var(--radius-md);
@@ -456,7 +457,8 @@
     }
 
     textarea:focus,
-    select:focus {
+    select:focus,
+    input[type="text"]:focus {
       outline: none;
       border-color: var(--accent);
       box-shadow: 0 0 0 3px rgba(24, 78, 74, 0.14);
@@ -466,6 +468,58 @@
       display: flex;
       flex-direction: column;
       gap: 16px;
+    }
+
+    .custom-instruction {
+      position: relative;
+      margin-top: 0;
+    }
+
+    .custom-instruction::before {
+      content: "✳";
+      position: absolute;
+      z-index: 1;
+      left: 16px;
+      top: 50%;
+      color: #555b5b;
+      font-size: 1.05rem;
+      transform: translateY(-50%);
+      transition: transform 220ms ease, color 220ms ease;
+      pointer-events: none;
+    }
+
+    .custom-instruction:focus-within::before {
+      color: #111;
+      transform: translateY(-50%) rotate(45deg);
+    }
+
+    .custom-instruction-input {
+      width: 100%;
+      height: 54px;
+      padding: 0 16px 0 44px;
+      border: 1px solid #b8b8b2;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.9rem;
+      transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+    }
+
+    .custom-instruction-input::placeholder {
+      color: #727676;
+    }
+
+    .custom-instruction-input:hover {
+      border-color: #777d7c;
+      background: #fff;
+    }
+
+    .custom-instruction-input:focus {
+      outline: none;
+      border-color: #202424;
+      box-shadow: 0 0 0 3px rgba(32, 36, 36, 0.09);
+      background: #fff;
     }
 
     .hint {
@@ -981,7 +1035,10 @@
                 </div>
               </div>
             </div>
-
+            <div class="custom-instruction">
+              <label for="custom-instruction">入力</label>
+              <input class="custom-instruction-input" type="text" id="custom-instruction" name="custom_instruction" maxlength="200" value="{{ custom_instruction|default('') }}" aria-label="トーンや相手・目的の追加指定" placeholder="例：やわらかく、初めて連絡する先生向けに">
+            </div>
           </div>
         </div>
         <div class="actions">
