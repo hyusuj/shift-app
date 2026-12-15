@@ -2,6 +2,7 @@
 
 import os
 import re
+import tempfile
 from datetime import datetime
 
 import pymysql
@@ -11,6 +12,7 @@ from flask_wtf.csrf import CSRFProtect
 from google import genai
 from pymysql.cursors import DictCursor
 from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.utils import secure_filename
 
 load_dotenv()
 
@@ -20,33 +22,146 @@ TONES = {
     "business": "簡潔で失礼のないビジネス文書の表現",
     "concise": "意味を保った、簡潔で分かりやすい表現",
 }
-
+AUDIENCES = {
+    "unspecified": "指定なし",
+    "boss_teacher": "上司・先生",
+    "friend": "友人",
+    "client": "取引先",
+    "job_hunting": "就職活動",
+    "school": "学校生活",
+    "business": "ビジネス",
+}
+AUDIENCE_GUIDANCE = {
+    "unspecified": "相手や目的の指定はありません。",
+    "boss_teacher": "敬意が伝わる表現にしてください。",
+    "friend": "親しみやすく、相手との距離が近い表現にしてください。",
+    "client": "礼儀と信頼感が伝わる表現にしてください。",
+    "job_hunting": "就職活動に合う前向きで礼儀正しい表現にしてください。",
+    "school": "学校生活で伝わりやすい表現にしてください。",
+    "business": "仕事の目的や要点が伝わる表現にしてください。",
+}
 app = Flask(__name__)
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "local-development-only")
 app.config.update(
+    MAX_CONTENT_LENGTH=11 * 1024 * 1024,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=False,
 )
 csrf = CSRFProtect(app)
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+TEXT_UPLOAD_EXTENSIONS = {".txt", ".md", ".csv", ".html", ".htm", ".xml"}
+SUPPORTED_UPLOADS = {
+    ".pdf": ("application/pdf", "document", lambda data: data.startswith(b"%PDF-")),
+    ".png": ("image/png", "image", lambda data: data.startswith(b"\x89PNG\r\n\x1a\n")),
+    ".jpg": ("image/jpeg", "image", lambda data: data.startswith(b"\xff\xd8\xff")),
+    ".jpeg": ("image/jpeg", "image", lambda data: data.startswith(b"\xff\xd8\xff")),
+    ".webp": ("image/webp", "image", lambda data: data.startswith(b"RIFF") and data[8:12] == b"WEBP"),
+    ".heic": ("image/heic", "image", lambda data: data[4:8] == b"ftyp" and data[8:12] in {b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1"}),
+    ".heif": ("image/heif", "image", lambda data: data[4:8] == b"ftyp" and data[8:12] in {b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1"}),
+    ".docx": ("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "document", lambda data: data.startswith(b"PK\x03\x04")),
+    ".doc": ("application/msword", "document", lambda data: data.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1")),
+    ".dotx": ("application/vnd.openxmlformats-officedocument.wordprocessingml.template", "document", lambda data: data.startswith(b"PK\x03\x04")),
+    ".odt": ("application/vnd.oasis.opendocument.text", "document", lambda data: data.startswith(b"PK\x03\x04")),
+    ".pptx": ("application/vnd.openxmlformats-officedocument.presentationml.presentation", "document", lambda data: data.startswith(b"PK\x03\x04")),
+    ".ppt": ("application/vnd.ms-powerpoint", "document", lambda data: data.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1")),
+    ".odp": ("application/vnd.oasis.opendocument.presentation", "document", lambda data: data.startswith(b"PK\x03\x04")),
+    ".xlsx": ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "document", lambda data: data.startswith(b"PK\x03\x04")),
+    ".xls": ("application/vnd.ms-excel", "document", lambda data: data.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1")),
+    ".ods": ("application/vnd.oasis.opendocument.spreadsheet", "document", lambda data: data.startswith(b"PK\x03\x04")),
+    ".txt": ("text/plain", "document", lambda data: is_text_upload(data)),
+    ".md": ("text/markdown", "document", lambda data: is_text_upload(data)),
+    ".csv": ("text/csv", "document", lambda data: is_text_upload(data)),
+    ".html": ("text/html", "document", lambda data: is_text_upload(data)),
+    ".htm": ("text/html", "document", lambda data: is_text_upload(data)),
+    ".xml": ("application/xml", "document", lambda data: is_text_upload(data)),
+}
 
 
-def convert_with_gemini(original_text, tone):
-    """Ask Gemini to rewrite text in the selected tone."""
+def convert_with_gemini(original_text, tone, audience="unspecified", file_data=None, file_mime_type=None, file_kind=None, file_extension=""):
+    """Ask Gemini to rewrite text or an uploaded document using selected options."""
     api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
     if not api_key or api_key == "your_gemini_api_key_here":
         raise ValueError("GEMINI_API_KEY is not configured")
 
     client = genai.Client(api_key=api_key)
-    interaction = client.interactions.create(
-        model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
-        input=(
-            "あなたは日本語の文章編集アシスタントです。入力文の意味や事実を変えず、"
-            f"{TONES[tone]}に変換してください。説明や前置きは付けず、変換後の文章だけを返してください。\n\n"
-            f"<変換対象>\n{original_text}\n</変換対象>"
-        ),
+    instructions = (
+        "あなたは日本語の文章編集アシスタントです。入力文の意味や事実を変えずに整えてください。\n"
+        "次の2つの条件を両方とも文章に反映してください。片方だけを優先して、もう片方を無視しないでください。\n"
+        f"<変換トーン>{TONES[tone]}</変換トーン>\n"
+        f"<相手・目的>{AUDIENCES[audience]}</相手・目的>\n"
+        f"<相手・目的に合わせた表現>{AUDIENCE_GUIDANCE[audience]}</相手・目的に合わせた表現>\n"
+        "指定が異なる場合も、それぞれの特徴を組み合わせた自然な日本語にしてください。"
+        "入力にない事実や情報は追加しないでください。"
+        "説明や前置きは付けず、変換後の文章だけを返してください。\n"
     )
-    return (interaction.output_text or "").strip()
+
+    uploaded_file = None
+    temp_path = None
+    try:
+        if file_data is not None:
+            with tempfile.NamedTemporaryFile(suffix=file_extension, delete=False) as temp_file:
+                temp_file.write(file_data)
+                temp_path = temp_file.name
+            uploaded_file = client.files.upload(
+                file=temp_path,
+                config={"mime_type": file_mime_type},
+            )
+            os.unlink(temp_path)
+            temp_path = None
+            if not uploaded_file.uri:
+                raise ValueError("Gemini did not return an uploaded file URI")
+            prompt = instructions + "添付ファイルに含まれる文章を、内容を保って変換してください。"
+            if original_text:
+                prompt += f"\n\n<入力された文章>\n{original_text}\n</入力された文章>"
+                prompt += "\n添付ファイルと入力文の両方を変換対象として扱い、内容を保って出力してください。"
+            input_contents = [
+                {"type": file_kind, "uri": uploaded_file.uri, "mime_type": file_mime_type},
+                {"type": "text", "text": prompt},
+            ]
+        else:
+            input_contents = instructions + f"\n<変換対象>\n{original_text}\n</変換対象>"
+
+        interaction = client.interactions.create(
+            model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+            input=input_contents,
+        )
+        return (interaction.output_text or "").strip()
+    finally:
+        if temp_path and os.path.exists(temp_path):
+            os.unlink(temp_path)
+        if uploaded_file is not None and uploaded_file.name:
+            try:
+                client.files.delete(name=uploaded_file.name)
+            except Exception:
+                app.logger.warning("Could not delete temporary Gemini upload", exc_info=True)
+
+
+def is_text_upload(data):
+    if b"\x00" in data:
+        return False
+    for encoding in ("utf-8-sig", "cp932"):
+        try:
+            data.decode(encoding)
+            return True
+        except UnicodeDecodeError:
+            pass
+    return False
+
+
+def normalize_text_upload(data):
+    for encoding in ("utf-8-sig", "cp932"):
+        try:
+            return data.decode(encoding).encode("utf-8")
+        except UnicodeDecodeError:
+            pass
+    raise ValueError("Uploaded text file is not UTF-8 or Shift-JIS")
+
+
+@app.errorhandler(413)
+def upload_too_large(_error):
+    flash("アップロードできるファイルは10MBまでです。", "error")
+    return redirect(url_for("index"))
 
 
 def get_db():
@@ -222,8 +337,9 @@ def index():
         app.logger.exception("Could not load conversion history")
         flash("履歴データベースに接続できません。.env と Docker の起動状態を確認してください。", "error")
     return render_template(
-        "index.html", tones=TONES, history=history, result=None,
-        original_text="", selected_tone="polite",
+        "index.html", tones=TONES, audiences=AUDIENCES,
+        history=history, result=None, original_text="", selected_tone="polite",
+        selected_audience="unspecified",
     )
 
 
@@ -272,20 +388,58 @@ def delete_history():
 @app.post("/convert")
 def convert():
     original_text = request.form.get("original_text", "").strip()
-    selected_tone = request.form.get("tone", "polite")
+    source_file = request.files.get("source_file")
+    raw_filename = source_file.filename if source_file and source_file.filename else ""
+    filename = secure_filename(raw_filename) if raw_filename else ""
+    file_data = None
+    file_mime_type = None
+    file_kind = None
+    file_extension = ""
 
-    if not original_text:
-        flash("変換する文章を入力してください。", "error")
+    if raw_filename:
+        raw_basename = raw_filename.replace("\\", "/").rsplit("/", 1)[-1]
+        file_extension = os.path.splitext(raw_basename)[1].lower()
+        filename = filename or f"uploaded-file{file_extension}"
+        upload_info = SUPPORTED_UPLOADS.get(file_extension)
+        if upload_info is None:
+            flash("対応しているPDF・画像・Office文書・テキスト形式のファイルを選んでください。", "error")
+            return redirect(url_for("index"))
+        file_mime_type, file_kind, validate_signature = upload_info
+        file_data = source_file.stream.read(MAX_UPLOAD_BYTES + 1)
+        if len(file_data) > MAX_UPLOAD_BYTES:
+            flash("アップロードできるファイルは10MBまでです。", "error")
+            return redirect(url_for("index"))
+        if not file_data:
+            flash("空のファイルは変換できません。", "error")
+            return redirect(url_for("index"))
+        if not validate_signature(file_data):
+            flash("ファイルの内容を確認できません。対応形式のファイルを選び直してください。", "error")
+            return redirect(url_for("index"))
+        if file_extension in TEXT_UPLOAD_EXTENSIONS:
+            file_data = normalize_text_upload(file_data)
+
+    selected_tone = request.form.get("tone", "polite")
+    selected_audience = request.form.get("audience", "unspecified")
+
+    if not original_text and file_data is None:
+        flash("文章を入力するか、変換するファイルを選んでください。", "error")
         return redirect(url_for("index"))
-    if len(original_text) > 10000:
-        flash("文章は10,000文字以内で入力してください。", "error")
+    if len(original_text) > 300:
+        flash("文章は300文字以内で入力してください。", "error")
         return redirect(url_for("index"))
     if selected_tone not in TONES:
         flash("変換トーンを選び直してください。", "error")
         return redirect(url_for("index"))
+    if selected_audience not in AUDIENCES:
+        flash("相手・目的を選び直してください。", "error")
+        return redirect(url_for("index"))
 
     try:
-        converted_text = convert_with_gemini(original_text, selected_tone)
+        converted_text = convert_with_gemini(
+            original_text, selected_tone, selected_audience,
+            file_data=file_data, file_mime_type=file_mime_type,
+            file_kind=file_kind, file_extension=file_extension,
+        )
         if not converted_text:
             raise ValueError("Gemini returned an empty response")
 
@@ -295,13 +449,19 @@ def convert():
             cursor.execute(
                 "INSERT INTO conversion_history (user_id, original_text, tone, converted_text) "
                 "VALUES (%s, %s, %s, %s)",
-                (session["user_id"], original_text, selected_tone, converted_text),
+                (
+                    session["user_id"],
+                    (original_text + f"\n[添付ファイル: {filename}]").strip() if filename else original_text,
+                    selected_tone,
+                    converted_text,
+                ),
             )
         connection.commit()
         history = get_history(connection, session["user_id"])
         return render_template(
-            "index.html", tones=TONES, history=history, result=converted_text,
-            original_text=original_text, selected_tone=selected_tone,
+            "index.html", tones=TONES, audiences=AUDIENCES,
+            history=history, result=converted_text, original_text=original_text,
+            selected_tone=selected_tone, selected_audience=selected_audience,
         )
     except pymysql.MySQLError:
         app.logger.exception("Could not save conversion history")
