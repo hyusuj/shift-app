@@ -8,7 +8,7 @@
   <style>
     :root {
       color-scheme: light;
-      --bg: #f6f5f0;
+      --bg: #ffffff;
       --surface: #ffffff;
       --surface-subtle: #efede6;
       --ink: #1c211e;
@@ -40,11 +40,108 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    .letter-rain {
+      position: fixed;
+      z-index: 0;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      user-select: none;
+      contain: strict;
+    }
+
+    .letter-rain span {
+      position: absolute;
+      top: -12vh;
+      left: var(--letter-x);
+      color: var(--letter-color, #24282d);
+      font-size: var(--letter-size);
+      font-family: var(--letter-font, "Yu Mincho", "Hiragino Mincho ProN", serif);
+      font-weight: var(--letter-weight, 500);
+      line-height: 1;
+      opacity: 0;
+      animation: letter-fall var(--letter-duration) linear var(--letter-delay) infinite;
+      will-change: transform, opacity;
+    }
+
+    .letter-rain span.is-swaying { animation-name: letter-sway; }
+    .letter-rain span.is-tumbling { animation-name: letter-tumble; }
+
+    @keyframes letter-fall {
+      0% { transform: translate3d(0, -10vh, 0) rotate(-12deg); opacity: 0; }
+      12% { opacity: 0.42; }
+      82% { opacity: 0.34; }
+      100% { transform: translate3d(var(--letter-drift), 112vh, 0) rotate(38deg); opacity: 0; }
+    }
+
+    @keyframes letter-sway {
+      0% { transform: translate3d(0, -10vh, 0) rotate(18deg); opacity: 0; }
+      12% { opacity: 0.42; }
+      32% { transform: translate3d(var(--letter-drift-mid), 30vh, 0) rotate(-14deg); }
+      64% { transform: translate3d(var(--letter-drift-late), 70vh, 0) rotate(20deg); opacity: 0.34; }
+      100% { transform: translate3d(var(--letter-drift), 112vh, 0) rotate(-8deg); opacity: 0; }
+    }
+
+    @keyframes letter-tumble {
+      0% { transform: translate3d(0, -10vh, 0) rotate(0deg) scale(0.8); opacity: 0; }
+      12% { opacity: 0.46; }
+      52% { transform: translate3d(var(--letter-drift-mid), 56vh, 0) rotate(210deg) scale(1.08); opacity: 0.38; }
+      100% { transform: translate3d(var(--letter-drift), 112vh, 0) rotate(520deg) scale(0.86); opacity: 0; }
+    }
+
+    .word-orbit {
+      position: fixed;
+      z-index: 0;
+      top: 52%;
+      left: 80%;
+      width: clamp(340px, 50vw, 660px);
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      perspective: 1000px;
+      pointer-events: none;
+      user-select: none;
+      opacity: 0.8;
+      mix-blend-mode: multiply;
+    }
+
+    .word-orbit__body {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      animation: word-orbit-turn 34s linear infinite;
+    }
+
+    .word-orbit__track {
+      position: absolute;
+      inset: 5%;
+      border: 1px solid rgba(36, 40, 45, 0.2);
+      border-radius: 50%;
+      box-shadow: 0 0 28px rgba(36, 40, 45, 0.035), inset 0 0 24px rgba(36, 40, 45, 0.025);
+    }
+
+    .word-orbit__track--cross {
+      inset: 10%;
+      border-style: dashed;
+      border-color: rgba(65, 70, 76, 0.18);
+      transform: rotateY(62deg) rotateX(12deg);
+    }
+
+    .word-orbit__track--inner {
+      inset: 25%;
+      border-color: rgba(36, 40, 45, 0.13);
+      transform: rotateY(-48deg);
+    }
+
+    @keyframes word-orbit-turn {
+      from { transform: rotateX(66deg) rotateY(-18deg) rotateZ(0deg); }
+      to { transform: rotateX(66deg) rotateY(342deg) rotateZ(360deg); }
+    }
+
     .site-header {
       position: sticky;
       top: 0;
       z-index: 10;
-      background: rgba(246, 245, 240, 0.92);
+      background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--line);
     }
@@ -84,39 +181,44 @@
     .account-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .nav-link-btn {
       display: inline-flex;
       align-items: center;
-      padding: 6px 12px;
+      min-height: 38px;
+      padding: 7px 14px;
       border: 1px solid var(--line-strong);
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      color: var(--ink);
+      border-radius: 2px;
+      background: transparent;
+      color: #202428;
       font-size: 0.82rem;
       font-weight: 700;
+      letter-spacing: 0.03em;
       text-decoration: none;
-      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
     }
 
     .nav-link-btn:hover {
-      background: var(--surface-subtle);
-      border-color: var(--accent);
-      color: var(--accent);
+      background: #202428;
+      border-color: #202428;
+      color: #fff;
     }
 
     .user-chip {
-      font-size: 0.85rem;
-      color: var(--ink-soft);
-      padding: 4px 10px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 999px;
+      padding: 0 12px;
+      border-right: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+      color: #5b6064;
+      font-size: 0.8rem;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
     }
 
     main {
+      position: relative;
+      z-index: 1;
       padding-block: 44px 80px;
     }
 
@@ -154,10 +256,10 @@
     }
 
     .editor-panel {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius-lg);
-      padding: clamp(24px, 3.5vw, 36px);
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      padding: 0;
     }
 
     .form-grid {
@@ -208,14 +310,134 @@
     }
 
     textarea {
+      height: 230px;
       min-height: 230px;
-      resize: vertical;
+      max-height: 230px;
+      resize: none;
       line-height: 1.75;
     }
 
     select {
       background-color: var(--surface);
       cursor: pointer;
+    }
+
+    .tone-select-frame {
+      position: relative;
+      width: 100%;
+      z-index: 5;
+    }
+
+    .tone-select-frame.is-open {
+      z-index: 30;
+    }
+
+    .tone-select-trigger {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      height: 54px;
+      padding: 0 44px 0 16px;
+      border: 1px solid #343a40;
+      border-radius: 0;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      text-align: left;
+      box-shadow: none;
+      transition: border-color 180ms ease, background-color 180ms ease;
+    }
+
+    .tone-select-trigger:hover,
+    .tone-select-frame.is-open .tone-select-trigger {
+      border-color: #202428;
+      background: transparent;
+    }
+
+    .tone-select-trigger:focus-visible {
+      outline: 2px solid #69716f;
+      outline-offset: 3px;
+    }
+
+    .tone-menu {
+      position: absolute;
+      z-index: 2;
+      top: 0;
+      left: 100%;
+      width: min(280px, calc(100vw - 32px));
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(-8px);
+      pointer-events: none;
+      transition: opacity 220ms ease, transform 220ms ease, visibility 0s linear 220ms;
+    }
+
+    .tone-select-frame.opens-left .tone-menu {
+      right: 100%;
+      left: auto;
+      transform: translateX(8px);
+    }
+
+    .tone-menu-panel {
+      max-height: min(420px, calc(100vh - 32px));
+      overflow-y: auto;
+      padding: 6px;
+      border: 1px solid rgba(32, 36, 40, 0.7);
+      border-radius: 0;
+      background: rgba(255, 255, 255, 0.97);
+      box-shadow: 0 10px 24px rgba(32, 36, 40, 0.12);
+      backdrop-filter: blur(8px);
+    }
+
+    .tone-select-frame.is-open .tone-menu {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+      pointer-events: auto;
+      transition-delay: 0s;
+    }
+
+    .tone-select-frame.opens-left.is-open .tone-menu {
+      transform: translateX(0);
+    }
+
+    .tone-option {
+      display: block;
+      width: 100%;
+      padding: 9px 11px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      box-shadow: none;
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.9rem;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .tone-option:hover,
+    .tone-option[aria-selected="true"] {
+      background: rgba(32, 36, 40, 0.07);
+      color: #202428;
+    }
+
+    .tone-select-arrow {
+      width: 8px;
+      height: 8px;
+      border-right: 1.5px solid #5a6060;
+      border-bottom: 1.5px solid #5a6060;
+      transform: translateY(0) rotate(-45deg);
+      transition: transform 180ms ease;
+      pointer-events: none;
+    }
+
+    .tone-select-frame.is-open .tone-select-arrow {
+      transform: rotate(135deg);
     }
 
     textarea:focus,
@@ -238,12 +460,166 @@
       line-height: 1.55;
     }
 
+    .message-composer {
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-md);
+      background: #fff;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .message-composer:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(24, 78, 74, 0.12);
+    }
+
+    .message-composer textarea {
+      display: block;
+      height: 230px;
+      min-height: 230px;
+      max-height: 230px;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .message-composer textarea:focus {
+      border: 0;
+      box-shadow: none;
+    }
+
+    .attachment-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: min(100% - 24px, 420px);
+      min-height: 64px;
+      margin: 0 12px 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fafafa;
+    }
+
+    .attachment-card[hidden] { display: none; }
+
+    .attachment-icon {
+      display: grid;
+      width: 36px;
+      height: 40px;
+      flex: 0 0 36px;
+      place-items: center;
+      border: 1px solid var(--line-strong);
+      border-radius: 5px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 0.58rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .attachment-details {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+      flex-direction: column;
+      line-height: 1.35;
+    }
+
+    .attachment-filename {
+      overflow: hidden;
+      color: var(--ink);
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .attachment-size {
+      color: var(--ink-soft);
+      font-size: 0.72rem;
+    }
+
+    .attachment-remove {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 32px;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 1.2rem;
+      line-height: 1;
+    }
+
+    .attachment-remove:hover { background: #ecebe7; color: var(--ink); }
+
+    .composer-toolbar {
+      display: flex;
+      min-height: 48px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 5px 10px;
+      border-top: 1px solid #efede6;
+    }
+
+    .upload-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      margin: 0;
+      padding: 5px 10px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+
+    .upload-button:hover,
+    .upload-button:focus-visible {
+      border-color: var(--line);
+      background: var(--surface-subtle);
+      color: var(--ink);
+    }
+
+    .upload-button svg {
+      width: 19px;
+      height: 19px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
     .actions {
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 10px;
       flex-wrap: wrap;
-      margin-top: 4px;
+      margin-top: 20px;
     }
 
     .conversion-dialog {
@@ -320,6 +696,60 @@
       background: var(--accent-hover);
     }
 
+    #convert-button {
+      position: relative;
+      display: inline-block;
+      width: 204px;
+      height: 54px;
+      padding: 0;
+      border: 0;
+      border-radius: 0.5rem;
+      background: transparent;
+      color: #202428;
+      font-size: 1rem;
+      line-height: 54px;
+      letter-spacing: 0.04em;
+      box-shadow: none;
+    }
+
+    #convert-button:hover {
+      background: transparent;
+      color: #202428;
+    }
+
+    #convert-button svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    #convert-button svg rect {
+      fill: none;
+      stroke: #202428;
+      stroke-width: 2;
+      stroke-dasharray: 200px, 16px;
+      stroke-dashoffset: 70px;
+      transition: stroke-dashoffset 400ms ease;
+    }
+
+    #convert-button:hover svg rect {
+      stroke-dashoffset: 284px;
+    }
+
+    #convert-button span {
+      position: relative;
+      z-index: 1;
+      color: #202428;
+    }
+
+    #convert-button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+    }
+
     .secondary {
       background: var(--surface-subtle);
       color: var(--ink);
@@ -332,8 +762,26 @@
     }
 
     .topbar .secondary {
-      padding: 6px 12px;
+      min-height: 38px;
+      padding: 7px 14px;
+      border: 1px solid #202428;
+      border-radius: 2px;
+      background: #202428;
+      color: #fff;
       font-size: 0.82rem;
+      letter-spacing: 0.03em;
+      transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .topbar .secondary:hover {
+      border-color: #202428;
+      background: transparent;
+      color: #202428;
+    }
+
+    .account-actions :focus-visible {
+      outline: 2px solid #69716f;
+      outline-offset: 3px;
     }
 
     .result {
@@ -385,6 +833,12 @@
         display: none;
       }
 
+      .word-orbit {
+        left: 90%;
+        width: min(94vw, 440px);
+        opacity: 0.55;
+      }
+
       .page-head {
         flex-direction: column;
         align-items: flex-start;
@@ -399,11 +853,19 @@
   </style>
 </head>
 <body>
+  <div class="letter-rain" id="letter-rain" aria-hidden="true"></div>
+  <div class="word-orbit" id="word-orbit" aria-hidden="true">
+    <div class="word-orbit__body">
+      <div class="word-orbit__track"></div>
+      <div class="word-orbit__track word-orbit__track--cross"></div>
+      <div class="word-orbit__track word-orbit__track--inner"></div>
+    </div>
+  </div>
+
   <header class="site-header">
     <div class="container topbar">
       <div class="brand-group">
         <a class="brand" href="{{ url_for('index') }}">SHIFT</a>
-        <span class="tagline">文脈を保つ言葉遣いリライト</span>
       </div>
       <div class="account-actions">
         <a class="nav-link-btn" href="{{ url_for('history_page') }}">履歴</a>
@@ -420,7 +882,6 @@
     <div class="page-head">
       <div>
         <h1>文章変換</h1>
-        <p class="page-sub">伝えたい内容はそのままに、相手や場面に合う表現へ整えます。</p>
       </div>
     </div>
 
@@ -431,38 +892,87 @@
     {% endwith %}
 
     <section class="editor-panel" aria-labelledby="form-title">
-      <form id="convert-form" action="{{ url_for('convert') }}" method="post">
+      <form id="convert-form" action="{{ url_for('convert') }}" method="post" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-grid">
           <div>
             <div class="field-top">
               <label id="form-title" for="original_text">元の文章</label>
-              <span class="char-count" id="char-count">0 / 10,000文字</span>
+              <span class="char-count" id="char-count">0 / 300文字</span>
             </div>
-            <textarea
-              id="original_text"
-              name="original_text"
-              maxlength="10000"
-              required
-              placeholder="例：明日の会議、時間を変更してもらえる？"
-            >{{ original_text }}</textarea>
-            <p class="hint">一度に入力できる文章は10,000文字までです。</p>
+            <div class="message-composer">
+              <textarea
+                id="original_text"
+                name="original_text"
+                maxlength="300"
+                placeholder="例：明日の会議、時間を変更してもらえる？"
+              >{{ original_text }}</textarea>
+              <div class="attachment-card" id="attachment-card" role="status" aria-live="polite" hidden>
+                <span class="attachment-icon" id="attachment-icon" aria-hidden="true">FILE</span>
+                <span class="attachment-details">
+                  <span class="attachment-filename" id="attachment-filename"></span>
+                  <span class="attachment-size" id="attachment-size"></span>
+                </span>
+                <button class="attachment-remove" type="button" id="attachment-remove" aria-label="添付ファイルを削除">×</button>
+              </div>
+              <div class="composer-toolbar">
+                <label class="upload-button" for="source_file" title="PDF、画像、Office文書、テキストファイルを添付">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20.5 11.5-8.7 8.7a5 5 0 0 1-7.1-7.1l9.2-9.2a3.4 3.4 0 0 1 4.8 4.8l-9.2 9.2a1.8 1.8 0 0 1-2.5-2.5l8.2-8.2"></path></svg>
+                  <span>ファイルを添付</span>
+                </label>
+                <input class="visually-hidden" type="file" id="source_file" name="source_file" accept=".pdf,.png,.jpg,.jpeg,.webp,.heic,.heif,.doc,.docx,.dotx,.odt,.ppt,.pptx,.odp,.xls,.xlsx,.ods,.txt,.md,.csv,.html,.htm,.xml,application/pdf,image/png,image/jpeg,image/webp,image/heic,image/heif">
+              </div>
+            </div>
           </div>
 
           <div class="side-controls">
             <div>
-              <label for="tone">変換トーン</label>
-              <select id="tone" name="tone">
-                {% for key, label in tones.items() %}
-                  <option value="{{ key }}" {% if selected_tone == key %}selected{% endif %}>{{ label }}</option>
-                {% endfor %}
-              </select>
+              <label id="tone-label" for="tone">変換トーン</label>
+              {% set active_tone = selected_tone if selected_tone in tones else (tones|first) %}
+              <div class="tone-select-frame" id="tone-select-frame" data-choice-picker>
+                <input type="hidden" id="tone-value" name="tone" value="{{ active_tone }}">
+                <button type="button" id="tone" class="tone-select-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="tone-options">
+                  <span id="tone-selected-label" data-choice-label>{{ tones[active_tone] }}</span>
+                  <span class="tone-select-arrow" aria-hidden="true"></span>
+                </button>
+                <div class="tone-menu">
+                  <div class="tone-menu-panel" id="tone-options" role="listbox" aria-labelledby="tone-label">
+                    {% for key, label in tones.items() %}
+                      <button type="button" class="tone-option" role="option" data-value="{{ key }}" aria-selected="{{ 'true' if active_tone == key else 'false' }}" tabindex="-1">{{ label }}</button>
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div class="actions">
-              <button type="submit" id="convert-button">文章を変換する</button>
+            <div>
+              <label id="audience-label" for="audience">相手・目的</label>
+              {% set active_audience = selected_audience if selected_audience in audiences else (audiences|first) %}
+              <div class="tone-select-frame" id="audience-select-frame" data-choice-picker>
+                <input type="hidden" id="audience-value" name="audience" value="{{ active_audience }}">
+                <button type="button" id="audience" class="tone-select-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="audience-options">
+                  <span data-choice-label>{{ audiences[active_audience] }}</span>
+                  <span class="tone-select-arrow" aria-hidden="true"></span>
+                </button>
+                <div class="tone-menu">
+                  <div class="tone-menu-panel" id="audience-options" role="listbox" aria-labelledby="audience-label">
+                    {% for key, label in audiences.items() %}
+                      <button type="button" class="tone-option" role="option" data-value="{{ key }}" aria-selected="{{ 'true' if active_audience == key else 'false' }}" tabindex="-1">{{ label }}</button>
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
             </div>
+
           </div>
+        </div>
+        <div class="actions">
+          <button type="submit" id="convert-button">
+            <svg viewBox="0 0 204 54" aria-hidden="true" focusable="false">
+              <rect x="2" y="2" width="200" height="50" rx="0"></rect>
+            </svg>
+            <span>文章を変換する</span>
+          </button>
         </div>
       </form>
 
@@ -490,11 +1000,135 @@
   </dialog>
 
   <script>
+    const letterRain = document.querySelector('#letter-rain');
+    if (letterRain) {
+      const glyphs = 'あいうえおかきくけこさしすせそたちつてとなにぬねのまみむめもやゆよらりるれろわをんSHIFTshift';
+      const monochrome = ['#202428', '#343a40', '#4b5157', '#5d6369'];
+      for (let index = 0; index < 42; index += 1) {
+        const letter = document.createElement('span');
+        letter.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+        letter.style.setProperty('--letter-x', `${Math.random() * 100}%`);
+        letter.style.setProperty('--letter-size', `${14 + Math.random() * 15}px`);
+        letter.style.setProperty('--letter-duration', `${15 + Math.random() * 18}s`);
+        letter.style.setProperty('--letter-delay', `${-Math.random() * 28}s`);
+        letter.style.setProperty('--letter-drift', `${Math.random() * 180 - 90}px`);
+        letter.style.setProperty('--letter-drift-mid', `${Math.random() * 150 - 75}px`);
+        letter.style.setProperty('--letter-drift-late', `${Math.random() * 180 - 90}px`);
+        letter.style.setProperty('--letter-color', monochrome[Math.floor(Math.random() * monochrome.length)]);
+        letter.style.setProperty('--letter-weight', Math.random() < 0.35 ? '700' : '500');
+        if (Math.random() < 0.28) letter.style.setProperty('--letter-font', 'system-ui, sans-serif');
+        const motion = Math.random();
+        if (motion < 0.34) letter.classList.add('is-swaying');
+        else if (motion < 0.58) letter.classList.add('is-tumbling');
+        letterRain.appendChild(letter);
+      }
+    }
+
+    document.querySelectorAll('[data-choice-picker]').forEach((frame) => {
+      const trigger = frame.querySelector('.tone-select-trigger');
+      const valueInput = frame.querySelector('input[type="hidden"]');
+      const selectedLabel = frame.querySelector('[data-choice-label]');
+      const options = Array.from(frame.querySelectorAll('.tone-option'));
+
+      const setMenuOpen = (isOpen, focusSelected = false) => {
+        const spaceOnRight = window.innerWidth - trigger.getBoundingClientRect().right;
+        const menuWidth = Math.min(280, window.innerWidth - 32);
+        frame.classList.toggle('opens-left', spaceOnRight < menuWidth + 12);
+        frame.classList.toggle('is-open', isOpen);
+        trigger.setAttribute('aria-expanded', String(isOpen));
+        if (isOpen && focusSelected) {
+          (options.find((option) => option.dataset.value === valueInput.value) ?? options[0])?.focus();
+        }
+      };
+
+      frame.addEventListener('mouseenter', () => setMenuOpen(true));
+      frame.addEventListener('mouseleave', () => {
+        if (!options.includes(document.activeElement)) setMenuOpen(false);
+      });
+      frame.addEventListener('focusout', () => {
+        setTimeout(() => {
+          if (!frame.contains(document.activeElement)) setMenuOpen(false);
+        }, 0);
+      });
+
+      trigger.addEventListener('click', (event) => {
+        setMenuOpen(!frame.classList.contains('is-open'), event.detail === 0);
+      });
+      trigger.addEventListener('keydown', (event) => {
+        if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
+          event.preventDefault();
+          setMenuOpen(true, true);
+        } else if (event.key === 'Escape') {
+          setMenuOpen(false);
+        }
+      });
+
+      options.forEach((option, index) => {
+        option.addEventListener('click', () => {
+          valueInput.value = option.dataset.value ?? '';
+          selectedLabel.textContent = option.textContent.trim();
+          options.forEach((item) => item.setAttribute('aria-selected', String(item === option)));
+          setMenuOpen(false);
+          trigger.focus();
+        });
+
+        option.addEventListener('keydown', (event) => {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            const direction = event.key === 'ArrowDown' ? 1 : -1;
+            options[(index + direction + options.length) % options.length]?.focus();
+          } else if (event.key === 'Home' || event.key === 'End') {
+            event.preventDefault();
+            options[event.key === 'Home' ? 0 : options.length - 1]?.focus();
+          } else if (event.key === 'Escape') {
+            event.preventDefault();
+            setMenuOpen(false);
+            trigger.focus();
+          }
+        });
+      });
+
+      document.addEventListener('pointerdown', (event) => {
+        if (!frame.contains(event.target)) setMenuOpen(false);
+      });
+    });
+
     const textarea = document.querySelector('#original_text');
     const charCount = document.querySelector('#char-count');
+    const sourceFile = document.querySelector('#source_file');
+    const attachmentCard = document.querySelector('#attachment-card');
+    const attachmentIcon = document.querySelector('#attachment-icon');
+    const attachmentFilename = document.querySelector('#attachment-filename');
+    const attachmentSize = document.querySelector('#attachment-size');
+    const attachmentRemove = document.querySelector('#attachment-remove');
+    const uploadLimit = 10 * 1024 * 1024;
+    const displaySelectedFile = () => {
+      const file = sourceFile?.files?.[0];
+      if (attachmentCard) attachmentCard.hidden = !file;
+      if (attachmentFilename) attachmentFilename.textContent = file?.name ?? '';
+      if (attachmentSize) {
+        const sizeLabel = file && file.size < 1024 * 1024
+          ? `${Math.max(1, Math.round(file.size / 1024))} KB`
+          : `${((file?.size ?? 0) / (1024 * 1024)).toFixed(2)} MB`;
+        attachmentSize.textContent = file && file.size > uploadLimit
+          ? '10MBを超えています。小さいファイルを選んでください。'
+          : file ? `${sizeLabel} ・ 添付済み` : '';
+      }
+      if (attachmentIcon && file) {
+        const extension = file.name.split('.').pop()?.toUpperCase() ?? 'FILE';
+        attachmentIcon.textContent = extension.slice(0, 4);
+      }
+      sourceFile?.setCustomValidity(file && file.size > uploadLimit ? 'ファイルは10MB以下を選んでください。' : '');
+    };
+    sourceFile?.addEventListener('change', displaySelectedFile);
+    attachmentRemove?.addEventListener('click', () => {
+      if (sourceFile) sourceFile.value = '';
+      displaySelectedFile();
+      sourceFile?.focus();
+    });
     const updateCount = () => {
       if (!textarea || !charCount) return;
-      charCount.textContent = `${textarea.value.length.toLocaleString()} / 10,000文字`;
+      charCount.textContent = `${textarea.value.length.toLocaleString()} / 300文字`;
     };
     textarea?.addEventListener('input', updateCount);
     updateCount();
@@ -502,12 +1136,21 @@
     const convertForm = document.querySelector('#convert-form');
     const convertButton = document.querySelector('#convert-button');
     const conversionDialog = document.querySelector('#conversion-dialog');
-    convertForm?.addEventListener('submit', () => {
+    convertForm?.addEventListener('submit', (event) => {
+      const hasText = Boolean(textarea?.value.trim());
+      const hasFile = Boolean(sourceFile?.files?.length);
+      textarea?.setCustomValidity(!hasText && !hasFile ? '文章を入力するか、ファイルを選んでください。' : '');
+      if (!convertForm.checkValidity()) {
+        event.preventDefault();
+        convertForm.reportValidity();
+        return;
+      }
       conversionDialog.showModal();
       convertForm.setAttribute('aria-busy', 'true');
       convertButton.disabled = true;
-      convertButton.textContent = '変換中...';
+      convertButton.querySelector('span').textContent = '変換中...';
     });
+    textarea?.addEventListener('input', () => textarea.setCustomValidity(''));
     conversionDialog?.addEventListener('cancel', (event) => event.preventDefault());
 
     const copyButton = document.querySelector('#copy-result');
