@@ -43,36 +43,27 @@ git remote set-url origin https://github.com/shift-graduation/shift-app.git
 
 ### 3. 各自の設定ファイルを作る
 
-リポジトリを開いたVS Codeのターミナルで、最初の1回だけ実行します。
+この共有フォルダーではなく、各自のWindowsユーザーフォルダーに個人設定を作ります。VS Codeのターミナルで実行します。
 
 ```powershell
-Copy-Item .env.example .env
+New-Item -ItemType Directory "$env:USERPROFILE\.shift-app" -Force
+Copy-Item .env.example "$env:USERPROFILE\.shift-app\.env"
+notepad "$env:USERPROFILE\.shift-app\.env"
 ```
 
-作られた `.env` にGemini APIキー、Flask秘密鍵、MySQLのパスワードを設定します。Gemini APIキーを設定するのはアプリを起動するPCです。`.env`はGitHubへ送らないでください。
+`.env` にGemini APIキー、Flask秘密鍵、MySQLのパスワードを設定します。起動CMDはこの個人設定を読み込みます。`.env`を共有フォルダーやGitHubへ置かないでください。
 
 ### 4. アプリを起動する
 
-Docker Desktopを起動してから、VS Codeのターミナルで実行します。
+Docker Desktopを起動してから、このクローン内の `起動.cmd` をダブルクリックします。停止するときは `停止.cmd` を使います。別PCからは同じ信頼できるLANにつなぎ、起動PCのIPv4アドレスを`ipconfig`で調べて `http://起動PCのIPv4アドレス:5000/` を開きます。別PC側でDockerを起動する必要はありません。
 
-```powershell
-docker compose up -d --build
-```
-
-アプリを起動したPCでは <http://localhost:5000> を開きます。別PCからは同じ信頼できるLANにつなぎ、起動PCのIPv4アドレスを`ipconfig`で調べて `http://起動PCのIPv4アドレス:5000/` を開きます。別PC側でDockerを起動する必要はありません。
-
-全員の文章変換は起動PCの`.env`にあるGemini APIキーで行われ、利用量もそのキーの所有者側に計上されます。変換履歴はアカウントごとに分けて表示します。利用中は起動PCとDockerを動かしておいてください。
+文章変換はDockerを起動したPCの個人設定にあるGemini APIキーで行われ、利用量もそのキーの所有者側に計上されます。変換履歴はアカウントごとに分けて表示します。利用中は起動PCとDockerを動かしておいてください。
 
 初回は「アカウントを作成」からユーザー名とSHIFT専用パスワードを登録します。登録コードは不要で、作成後そのままログインします。履歴はアカウントごとに分けて表示します。MySQL管理者はDB内の全履歴を閲覧できます。
 
 **HTTPではパスワード、セッション情報、入力文章が暗号化されません。** 信頼できるLAN内だけで使い、他サービスのパスワードを使い回さないでください。ルーターでポート転送してインターネットへ公開しないでください。
 
-Windowsファイアウォールに通信許可を求められた場合は、プライベートネットワーク内でのみ許可してください。終了するときは次を実行します。
-
-```powershell
-docker compose down
-```
-
+Windowsファイアウォールに通信許可を求められた場合は、プライベートネットワーク内でのみ許可してください。停止するときはクローン内の `停止.cmd` を実行します。
 ## ブランチを分けて作業する
 
 `main` はみんなで共有する基準のブランチです。直接編集せず、各自の作業ブランチで変更します。
