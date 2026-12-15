@@ -1,5 +1,12 @@
 # SHIFT
 
+## アプリを開く
+
+- このPCで開く: [SHIFTを開く](http://localhost:5000/)
+- 同じLANの別PCから開く: [SHIFTを開く](http://192.168.141.25:5000/)
+
+Dockerが起動している間に使えます。別PCからは同じLANに接続してください。起動PCのIPv4アドレスが変わった場合は、`ipconfig`で確認したアドレスにリンクを更新してください。
+
 卒業研究で開発している「言葉遣い変換アプリ」です。
 
 GitHubリポジトリ: https://github.com/shift-graduation/shift-app
