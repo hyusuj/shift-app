@@ -187,23 +187,38 @@
     .nav-link-btn {
       display: inline-flex;
       align-items: center;
-      min-height: 38px;
-      padding: 7px 14px;
-      border: 1px solid var(--line-strong);
+      gap: 8px;
+      min-height: 42px;
+      padding: 8px 16px;
+      border: 1px solid #202428;
       border-radius: 2px;
-      background: transparent;
-      color: #202428;
-      font-size: 0.82rem;
+      background: #202428;
+      color: #fff;
+      font-size: 0.88rem;
       font-weight: 700;
       letter-spacing: 0.03em;
       text-decoration: none;
-      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+      box-shadow: 0 2px 7px rgba(32, 36, 40, 0.16);
+      transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease, transform 0.18s ease;
     }
 
     .nav-link-btn:hover {
-      background: #202428;
+      background: #fff;
       border-color: #202428;
-      color: #fff;
+      color: #202428;
+      box-shadow: 0 3px 10px rgba(32, 36, 40, 0.2);
+      transform: translateY(-1px);
+    }
+
+    .nav-link-btn svg {
+      width: 17px;
+      height: 17px;
+      flex: 0 0 17px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     .user-chip {
@@ -764,10 +779,10 @@
     .topbar .secondary {
       min-height: 38px;
       padding: 7px 14px;
-      border: 1px solid #202428;
+      border: 1px solid var(--line-strong);
       border-radius: 2px;
-      background: #202428;
-      color: #fff;
+      background: #fff;
+      color: #202428;
       font-size: 0.82rem;
       letter-spacing: 0.03em;
       transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
@@ -775,8 +790,8 @@
 
     .topbar .secondary:hover {
       border-color: #202428;
-      background: transparent;
-      color: #202428;
+      background: #202428;
+      color: #fff;
     }
 
     .account-actions :focus-visible {
@@ -868,7 +883,10 @@
         <a class="brand" href="{{ url_for('index') }}">SHIFT</a>
       </div>
       <div class="account-actions">
-        <a class="nav-link-btn" href="{{ url_for('history_page') }}">履歴</a>
+        <a class="nav-link-btn" href="{{ url_for('history_page') }}" aria-label="変換履歴を開く">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3.2 2"></path></svg>
+          <span>履歴</span>
+        </a>
         <span class="user-chip">{{ session.get('username') }} さん</span>
         <form action="{{ url_for('logout') }}" method="post">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
