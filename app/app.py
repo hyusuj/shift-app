@@ -17,6 +17,7 @@ from werkzeug.utils import secure_filename
 load_dotenv()
 
 TONES = {
+    "unspecified": "指定なし",
     "polite": "丁寧で自然な敬語",
     "casual": "親しみやすいカジュアルな口調",
     "business": "簡潔で失礼のないビジネス文書の表現",
@@ -78,7 +79,11 @@ SUPPORTED_UPLOADS = {
 }
 
 
-def convert_with_gemini(original_text, tone, audience="unspecified", file_data=None, file_mime_type=None, file_kind=None, file_extension=""):
+def convert_with_gemini(
+    original_text, tone, audience="unspecified", file_data=None,
+    file_mime_type=None, file_kind=None, file_extension="",
+    custom_instruction="",
+):
     """Ask Gemini to rewrite text or an uploaded document using selected options."""
     api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
     if not api_key or api_key == "your_gemini_api_key_here":
@@ -91,7 +96,9 @@ def convert_with_gemini(original_text, tone, audience="unspecified", file_data=N
         f"<変換トーン>{TONES[tone]}</変換トーン>\n"
         f"<相手・目的>{AUDIENCES[audience]}</相手・目的>\n"
         f"<相手・目的に合わせた表現>{AUDIENCE_GUIDANCE[audience]}</相手・目的に合わせた表現>\n"
+        f"<自由入力の追加指定>{custom_instruction or 'なし'}</自由入力の追加指定>\n"
         "指定が異なる場合も、それぞれの特徴を組み合わせた自然な日本語にしてください。"
+        "自由入力にはトーンや相手、目的などの希望が含まれる場合があります。選択肢を補足・具体化し、矛盾するときは具体的な指示を優先してください。"
         "入力にない事実や情報は追加しないでください。"
         "説明や前置きは付けず、変換後の文章だけを返してください。\n"
     )
@@ -338,8 +345,8 @@ def index():
         flash("履歴データベースに接続できません。.env と Docker の起動状態を確認してください。", "error")
     return render_template(
         "index.html", tones=TONES, audiences=AUDIENCES,
-        history=history, result=None, original_text="", selected_tone="polite",
-        selected_audience="unspecified",
+        history=history, result=None, original_text="", selected_tone="unspecified",
+        selected_audience="unspecified", custom_instruction="",
     )
 
 
@@ -418,8 +425,9 @@ def convert():
         if file_extension in TEXT_UPLOAD_EXTENSIONS:
             file_data = normalize_text_upload(file_data)
 
-    selected_tone = request.form.get("tone", "polite")
+    selected_tone = request.form.get("tone", "unspecified")
     selected_audience = request.form.get("audience", "unspecified")
+    custom_instruction = request.form.get("custom_instruction", "").strip()
 
     if not original_text and file_data is None:
         flash("文章を入力するか、変換するファイルを選んでください。", "error")
@@ -433,12 +441,16 @@ def convert():
     if selected_audience not in AUDIENCES:
         flash("相手・目的を選び直してください。", "error")
         return redirect(url_for("index"))
+    if len(custom_instruction) > 200:
+        flash("追加指定は200文字以内で入力してください。", "error")
+        return redirect(url_for("index"))
 
     try:
         converted_text = convert_with_gemini(
             original_text, selected_tone, selected_audience,
             file_data=file_data, file_mime_type=file_mime_type,
             file_kind=file_kind, file_extension=file_extension,
+            custom_instruction=custom_instruction,
         )
         if not converted_text:
             raise ValueError("Gemini returned an empty response")
@@ -462,6 +474,7 @@ def convert():
             "index.html", tones=TONES, audiences=AUDIENCES,
             history=history, result=converted_text, original_text=original_text,
             selected_tone=selected_tone, selected_audience=selected_audience,
+            custom_instruction=custom_instruction,
         )
     except pymysql.MySQLError:
         app.logger.exception("Could not save conversion history")
